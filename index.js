@@ -7,7 +7,8 @@ const paypal = require('paypal-rest-sdk');
 const nodemailer = require("nodemailer");
 const dotenv = require("dotenv");
 const bcrypt = require('bcrypt');
-require('dotenv').config()
+// require('dotenv').config()
+dotenv.config();
 const cloudinary = require('cloudinary').v2;
 const port = process.env.PORT || 5000;
 const jwt = require("jsonwebtoken");
@@ -46,7 +47,7 @@ app.use("/HouseImage",express.static("HouseImage"));
 app.use("/Images", express.static("Images"));
 app.use("/Tenant_Id", express.static("Tenant_Id"));
 app.use("/CustomerHouse_carta", express.static("CustomerHouse_carta"));
-app.use("/HouseImage", express.static("HouseImage"));
+// app.use("/HouseImage", express.static("HouseImage"));
 app.use("/receipts", express.static(path.join(__dirname, "receipts")));
 
 
@@ -79,9 +80,12 @@ const JWT_SECRET =
   "hvdvay6ert72839289()aiyg8t87qt72393293883uhefiuh78ttq3ifi78272jbkj?[]]pou89ywe";
 
 // mongoose.connect('mongodb://127.0.0.1:27017/Delala')
+console.log(process.env.MONGODB_URI);
 // mongoose.connect(process.env.MONGO_URL , { useNewUrlParser: true, useUnifiedTopology: true })
 
-mongoose.connect(process.env.MONGO_URL)
+// this is the online connection
+
+mongoose.connect(process.env.MONGODB_URI) 
   .then(() => console.log("MongoDB Connected"))
   .catch(err => console.log(err))
 
@@ -593,7 +597,7 @@ dotenv.config();
 const User = mongoose.model("UserInfo");
 const Images = mongoose.model("ImageDetails");
 app.post("/register", async (req, res) => {
-  const { fname, lname, email,password,userType,birthDate,gender,occupation, street,maritalStatus, currentLocation} = req.body;
+  const {OwnerId, BrockerId, fname, lname, email,password,userType,birthDate,gender,occupation , maritalStatus, currentLocation} = req.body;
 
   const encryptedPassword = await bcrypt.hash(password, 10);
   try {
@@ -603,6 +607,8 @@ app.post("/register", async (req, res) => {
       return res.json({ error: "User Exists" });
     }
     await User.create({
+      OwnerId,
+      BrockerId,
       fname,
       lname,
       email,
@@ -611,7 +617,6 @@ app.post("/register", async (req, res) => {
       birthDate,
       gender,
       occupation,
-      street,
       maritalStatus,
       currentLocation,
     });
@@ -639,7 +644,11 @@ app.post("/login-user", async (req, res) => {
       return res.json({ status: "ok", success: true,
   user: {
     _id: user._id,
-    name: user.name,
+    fname: user.fname,
+    lname: user.lname,
+    birthDate: user.birthDate, 
+    gender: user.gender, 
+    maritalStatus: user.maritalStatus, 
     email: user.email,
     userType: user.userType, // "User" | "Brocker"
   },
@@ -691,6 +700,23 @@ app.get("/getProfile/:id", async (req, res) => {
   }
 });
 
+app.get('/get_OwnerAccount',(req, res) =>{
+    
+  User.find()
+  .then(users => res.json(users))
+  .catch(err => console.log(err))  
+  })
+
+////////////////////////brockersid and owenerid///////
+// ✅ GET ALL Users brockersid and owenerid
+app.get("/Id-requests", async (req, res) => {
+  try {
+    const house = await User.find({});
+    res.json(house);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
 
 
 /*****************************************************
@@ -957,6 +983,117 @@ app.get("/getProfile/:id", async (req, res) => {
 //   .catch(err => console.log(err))
 // })
 
+
+/*************************************************************************************************
+ * House request page that display in spacific to the owner of the house or who ias post it  only 
+ **************************************************************************************************/
+// const Request = require("./models/Request");
+require("./model/Request");
+const Request = mongoose.model("Request");
+// CREATE REQUEST API
+// app.post("/send-request", async (req, res) => {
+
+//   try {
+
+//     const {
+//       houseId,
+//       userId,
+//       ownerId,
+//       message,
+//     } = req.body;
+
+
+//     const newRequest = new Request({
+//       houseId,
+//       userId,
+//       ownerId,
+//       message,
+//     });
+
+
+//     await newRequest.save();
+
+
+//     res.status(201).json({
+//       success: true,
+//       message: "Request Sent Successfully",
+//       data: newRequest,
+//     });
+
+//   } catch (error) {
+
+//     res.status(500).json({
+//       success: false,
+//       error: error.message,
+//     });
+
+//   }
+
+// });
+
+/* ---------------- SEND REQUEST ---------------- */
+
+app.post("/send-house-request", async (req, res) => {
+
+  try {
+
+    const {
+      houseId,
+      userId,
+      ownerId,
+      message,
+      UserNmae,
+      UserbirthDate,
+      Userage,
+      usergender,
+      usermaritalStatus,
+    } = req.body;
+
+    const newRequest = new Request({
+
+      houseId,
+      userId,
+      ownerId,
+      message,
+      UserNmae,
+      UserbirthDate,
+      Userage,
+      usergender,
+      usermaritalStatus,
+    });
+
+    await newRequest.save();
+
+    res.json({
+      status: "ok",
+      message: "Request Sent Successfully",
+      data: newRequest,
+    });
+
+  } catch (err) {
+
+    console.log(err);
+
+    res.status(500).json({
+      status: "error",
+      message: err.message,
+    });
+  }
+});
+
+app.get("/my-requests/:userId", async (req, res) => {
+  try {
+    const requests = await Request.find({
+      ownerId: req.params.userId   // ✅ ALL requests sent TO ME
+    })
+    .sort({ createdAt: -1 });
+
+    res.json({ status: "ok", data: requests });
+  } catch (err) {
+    res.status(500).json({ status: "error", message: err.message });
+  }
+});
+
 /*****************************************************
  * RESET PASWORED AND FORGET PASWORED
  *****************************************************/
@@ -1117,6 +1254,8 @@ app.post(
 
       await HouseInfoModel.create({
         HCustomerN: req.body.HCustomerN,
+        BrockerId: req.body.BrockerId,
+        ownerId: req.body.ownerId,
         HLocation: req.body.HLocation,
         HDistance: req.body.HDistance,
         HPDate: req.body.HPDate,
@@ -1317,16 +1456,32 @@ const generateReceiptPDF = (receipt, user, house) => {
           }
         });
 
-///////////////get image for Rent House/////////
-app.get("/get-image", async (req, res) => {
+///////////////get image for Rent House//////////////////////////////
+// app.get("/get-image", async (req, res) => {
+//   try {
+//     HouseInfoModel.find({}).then((data) => {
+//       res.send({ status: "ok", data: data });
+//     });
+//   } catch (error) {
+//     res.json({ status: error });
+//   }
+// });
+app.get("/get-image/:id", async (req, res) => {
   try {
-    HouseInfoModel.find({}).then((data) => {
-      res.send({ status: "ok", data: data });
+    const house = await HouseInfoModel.findById(req.params.id);
+
+    if (!house) {
+      return res.status(404).json({ message: "Not found" });
+    }
+
+    res.json({
+      files: house.files || [],
     });
-  } catch (error) {
-    res.json({ status: error });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
   }
 });
+
 ///////////////get image for insert image/////////
 app.get('/Baner', async (req, res) => {
   try {
@@ -1451,6 +1606,30 @@ app.get("/get/:id", async (req, res) => {
     res.status(500).json({ message: error.message });
   }
 });
+
+////////////////////////Map house gps///////
+// ✅ GET ALL HOUSES (FOR MAP)
+app.get("/houses", async (req, res) => {
+  try {
+    const houses = await HouseInfoModel.find({
+      latitude: { $ne: null },
+      longitude: { $ne: null }
+    });
+    res.json(houses);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+// ✅ GET SINGLE HOUSE (OPTIONAL)
+app.get("/house/:id", async (req, res) => {
+  try {
+    const house = await HouseInfoModel.findById(req.params.id);
+    res.json(house);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 ///////////get for PDF File//////////////
 app.get('/getPDF',(req, res) =>{
     
@@ -1473,7 +1652,7 @@ app.put('/update/:id', (req, res) => {
 
 app.get('/get_HouseType',(req, res) =>{
     
-  HouseTypeMondel.find()
+  HouseTypeMondel.find({})
   .then(users => res.json(users))
   .catch(err => console.log(err))  
   })
@@ -1549,6 +1728,7 @@ app.post(
 
       await OwnerInfoModel.create({
         OwnerHPDate: req.body.OwnerHPDate,
+        OwnerId: req.body.OwnerId,
         OwnerName: req.body.OwnerName,
         OwnerFName: req.body.OwnerFName,
         OwnerGName: req.body.OwnerGName,
@@ -1693,6 +1873,75 @@ app.post(
  * STOR Tenant_Infomation in to DB and file to the folder
  *****************************************************/ 
 //   //multer-----------Tenant information -------------------------------------------------
+// const TenantInfo = multer.diskStorage({
+//   destination: function (req, file, cb) {
+//     cb(null, "./Tenant");
+//   },
+//   filename: function (req, file, cb) {
+//     const uniqueSuffix = Date.now();
+//     cb(null, uniqueSuffix + file.originalname);
+//   },
+// });
+
+// require("./model/Tenant_Information");
+
+// const TenantInfoMondel  = mongoose.model("Tenant_Information" )
+// const TenantInfoUpload = multer({ storage: TenantInfo });
+
+// app.post("/Tenant_Info", TenantInfoUpload.array("files", 10), async (req, res) => {
+//   console.log(req.file);
+//   try {
+//       console.log("BODY:", req.body);
+//       console.log("FILES:", req.files);
+
+//       if (!req.files || req.files.length === 0) {
+//         return res.status(400).json({
+//           status: "error",
+//           message: "No files uploaded",
+//         });
+//       }
+
+//       const fileNames = req.files.map(file => file.filename);
+
+//     const TenantHPDate = req.body.TenantHPDate;
+//     const TenantName = req.body.TenantName;
+//     const TenantFName = req.body.TenantFName;
+//     const TenantGName = req.body.TenantGName;
+//     const TenantGender = req.body.TenantGender;
+//     const TenantBDate = req.body.TenantBDate;
+//     const TenantPhone = req.body.TenantPhone;
+//     const TenantOccupation = req.body.TenantOccupation;
+//     const TTenantOccupation = req.body.TTenantOccupation;
+//     const TenantMarital = req.body.TenantMarital;
+//     const TenantRegion = req.body.TenantRegion;
+//     const TenantSubCity = req.body.TenantSubCity;
+//     const TenantWoreda = req.body.TenantWoreda;
+//     const TenantKebela = req.body.TenantKebela;
+//     const TenantHNumber = req.body.TenantHNumber;
+//     const TenantINumber = req.body.TenantINumber;
+//     const TenantHType = req.body.TenantHType;
+//      files = fileNames;
+ 
+//     await TenantInfoMondel.create({TenantHPDate:TenantHPDate,TenantName:TenantName,TenantFName:TenantFName,TenantGName:TenantGName,TenantGender:TenantGender,TenantBDate:TenantBDate,TenantPhone:TenantPhone,TenantOccupation:TenantOccupation,TTenantOccupation:TTenantOccupation,TenantMarital:TenantMarital,TenantRegion:TenantRegion,TenantSubCity:TenantSubCity,TenantWoreda:TenantWoreda,TenantKebela:TenantKebela,TenantHNumber:TenantHNumber,TenantINumbe:TenantINumber,TenantINumber:TenantHType});
+//      res.status(200).json({
+//         status: "ok",
+//         message: "Uploaded successfully",
+//       });
+
+//     } catch (error) {
+//       console.error(error);
+//       res.status(500).json({
+//         status: "error",
+//         message: "Internal server error",
+//         details: error.message,
+//       });
+//     }
+// });
+
+
+/*****************************************************
+* STOR Tenant_Infomation in to DB and file to the folder
+ *****************************************************/
 const TenantInfo = multer.diskStorage({
   destination: function (req, file, cb) {
     cb(null, "./Tenant");
@@ -1708,9 +1957,13 @@ require("./model/Tenant_Information");
 const TenantInfoMondel  = mongoose.model("Tenant_Information" )
 const TenantInfoUpload = multer({ storage: TenantInfo });
 
-app.post("/Tenant_Info", TenantInfoUpload.array("files", 10), async (req, res) => {
-  console.log(req.file);
-  try {
+
+app.post(
+  "/Tenant_Info",
+  TenantInfoUpload.array("files", 3),
+  async (req, res) => {
+    
+    try {
       console.log("BODY:", req.body);
       console.log("FILES:", req.files);
 
@@ -1723,27 +1976,32 @@ app.post("/Tenant_Info", TenantInfoUpload.array("files", 10), async (req, res) =
 
       const fileNames = req.files.map(file => file.filename);
 
-    const TenantHPDate = req.body.TenantHPDate;
-    const TenantName = req.body.TenantName;
-    const TenantFName = req.body.TenantFName;
-    const TenantGName = req.body.TenantGName;
-    const TenantGender = req.body.TenantGender;
-    const TenantBDate = req.body.TenantBDate;
-    const TenantPhone = req.body.TenantPhone;
-    const TenantOccupation = req.body.TenantOccupation;
-    const TTenantOccupation = req.body.TTenantOccupation;
-    const TenantMarital = req.body.TenantMarital;
-    const TenantRegion = req.body.TenantRegion;
-    const TenantSubCity = req.body.TenantSubCity;
-    const TenantWoreda = req.body.TenantWoreda;
-    const TenantKebela = req.body.TenantKebela;
-    const TenantHNumber = req.body.TenantHNumber;
-    const TenantINumber = req.body.TenantINumber;
-    const TenantHType = req.body.TenantHType;
-     files = fileNames;
- 
-    await TenantInfoMondel.create({TenantHPDate:TenantHPDate,TenantName:TenantName,TenantFName:TenantFName,TenantGName:TenantGName,TenantGender:TenantGender,TenantBDate:TenantBDate,TenantPhone:TenantPhone,TenantOccupation:TenantOccupation,TTenantOccupation:TTenantOccupation,TenantMarital:TenantMarital,TenantRegion:TenantRegion,TenantSubCity:TenantSubCity,TenantWoreda:TenantWoreda,TenantKebela:TenantKebela,TenantHNumber:TenantHNumber,TenantINumbe:TenantINumber,TenantINumber:TenantHType});
-     res.status(200).json({
+      await TenantInfoMondel.create({
+       TenantHPDate : req.body.TenantHPDate,
+     TenantName : req.body.TenantName,
+     TenantFName : req.body.TenantFName,
+     TenantGName : req.body.TenantGName,
+     TenantGender : req.body.TenantGender,
+     TenantBDate : req.body.TenantBDate,
+     TenantPhone : req.body.TenantPhone,
+     TenantOccupation : req.body.TenantOccupation,
+     TTenantOccupation : req.body.TTenantOccupation,
+     TenantMarital : req.body.TenantMarital,
+     TenantRegion : req.body.TenantRegion,
+     TenantSubCity : req.body.TenantSubCity,
+     TenantWoreda : req.body.TenantWoreda,
+     TenantKebela : req.body.TenantKebela,
+     TenantHNumber : req.body.TenantHNumber,
+    TenantINumber : req.body.TenantINumber,
+     TenantHType : req.body.TenantHType,
+
+
+
+        // ✅ Store multiple images safely
+        files: fileNames,
+      });
+
+      res.status(200).json({
         status: "ok",
         message: "Uploaded successfully",
       });
@@ -1756,7 +2014,12 @@ app.post("/Tenant_Info", TenantInfoUpload.array("files", 10), async (req, res) =
         details: error.message,
       });
     }
-});
+  //   res.send({ status: "ok" });
+  // } catch (error) {
+  //   res.json({ status: error });
+  // }
+  }
+);
 
 // example (Node + Express)
 app.get("/tenant/search", async (req, res) => {
@@ -2016,7 +2279,7 @@ app.use((err, req, res, next) => {
 
 
 
-//const PORT = process.env.PORT;
+const PORT = process.env.PORT;
 app.listen(5000, () => {
   // console.log("Cloudinary:", cloudinary.config());
 

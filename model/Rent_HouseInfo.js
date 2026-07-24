@@ -3,6 +3,8 @@ const mongoose = require('mongoose')
 const Rent_HouseInfoSchema= new mongoose.Schema({
  
   HCustomerN: String,
+  BrockerId: String, 
+  ownerId: String,
   HLocation: String,
   HDistance: String,
   HPDate: String,

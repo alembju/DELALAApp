@@ -18,7 +18,7 @@ const TenantInfoSchema= new mongoose.Schema({
     TenantHNumber: String,
     TenantINumber: String,
     TenantHType: String,
-    
+     files: [String],
 },
 { collection: "Tenant_Information" }
 )

@@ -2,6 +2,10 @@ const mongoose = require('mongoose')
 
 const OwnerInfoSchema= new mongoose.Schema({
     OwnerHPDate: Date,
+    OwnerId: {
+        type: String,
+        required: true,
+        },
     OwnerName: String,
     OwnerFName: String,
     OwnerGName: String,
